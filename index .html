@@ -1,0 +1,1587 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Eco Foods</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥫</text></svg>">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+  }
+</style>
+<script>
+  firebase.initializeApp({
+    apiKey: "AIzaSyDal-QOsCkyZRIUPlVUUtmW7qrJPfluS7s",
+    authDomain: "eco-foods-e0019.firebaseapp.com",
+    projectId: "eco-foods-e0019",
+    storageBucket: "eco-foods-e0019.firebasestorage.app",
+    messagingSenderId: "607040375597",
+    appId: "1:607040375597:web:037823942a6e9e6c99e1a4"
+  });
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+/* ---------------------------------------------------------------------
+   THEME
+--------------------------------------------------------------------- */
+const T = {
+  bg: "#F7F5EF",
+  surface: "#FFFFFF",
+  primary: "#1E4B3F",
+  primaryDark: "#153A31",
+  primarySoft: "#DCE9E1",
+  amber: "#E8A33D",
+  amberSoft: "#FBEBD1",
+  ink: "#241F18",
+  inkSoft: "#6B6558",
+  border: "#E7E2D6",
+  danger: "#C0492F",
+  dangerSoft: "#F6E1DC",
+  good: "#2E7D5B",
+};
+
+const FONT_IMPORT =
+  "@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');";
+
+const fmt = (n) =>
+  (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("ar-EG");
+const money = (n) => `${fmt(n)} جنيه`;
+const nowISO = () => new Date().toISOString();
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const monthStr = () => new Date().toISOString().slice(0, 7);
+const uid = (p = "id") => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+/* ---------------------------------------------------------------------
+   SEED DATA (first run only)
+--------------------------------------------------------------------- */
+const seedProducts = () => ([
+  { id: uid("p"), name: "شيبسي طماطم", code: "SNK-001", category: "شيبس", cost: 4.5, price: 6, stock: 200, minStock: 30, unit: "علبة", active: true },
+  { id: uid("p"), name: "شيبسي مالح", code: "SNK-002", category: "شيبس", cost: 4.5, price: 6, stock: 180, minStock: 30, unit: "علبة", active: true },
+  { id: uid("p"), name: "بسكويت شوكولاتة", code: "SNK-003", category: "بسكويت", cost: 3, price: 4.5, stock: 250, minStock: 40, unit: "قطعة", active: true },
+  { id: uid("p"), name: "كيك فانيليا", code: "SNK-004", category: "كيك", cost: 5, price: 7, stock: 120, minStock: 20, unit: "قطعة", active: true },
+  { id: uid("p"), name: "كيك شوكولاتة", code: "SNK-005", category: "كيك", cost: 5.5, price: 7.5, stock: 110, minStock: 20, unit: "قطعة", active: true },
+  { id: uid("p"), name: "وافل كراميل", code: "SNK-006", category: "وافل", cost: 3.5, price: 5, stock: 160, minStock: 25, unit: "قطعة", active: true },
+  { id: uid("p"), name: "بسكويت شاي", code: "SNK-007", category: "بسكويت", cost: 2.5, price: 3.5, stock: 300, minStock: 50, unit: "قطعة", active: true },
+  { id: uid("p"), name: "شوكولاتة بندق", code: "SNK-008", category: "شوكولاتة", cost: 6, price: 8.5, stock: 90, minStock: 15, unit: "قطعة", active: true },
+  { id: uid("p"), name: "بطاطس مقرمشة", code: "SNK-009", category: "شيبس", cost: 4, price: 5.5, stock: 140, minStock: 20, unit: "علبة", active: true },
+  { id: uid("p"), name: "كراكرز جبنة", code: "SNK-010", category: "بسكويت", cost: 3.2, price: 4.5, stock: 130, minStock: 20, unit: "علبة", active: true },
+  { id: uid("p"), name: "حلاوة طحينة", code: "SNK-011", category: "حلاوة", cost: 7, price: 10, stock: 60, minStock: 10, unit: "قطعة", active: true },
+  { id: uid("p"), name: "لبن شوكولاتة", code: "SNK-012", category: "مشروبات", cost: 4, price: 6, stock: 100, minStock: 20, unit: "زجاجة", active: true },
+  { id: uid("p"), name: "عصير مانجو", code: "SNK-013", category: "مشروبات", cost: 3.5, price: 5, stock: 100, minStock: 20, unit: "زجاجة", active: true },
+  { id: uid("p"), name: "فول سوداني محمص", code: "SNK-014", category: "مكسرات", cost: 5, price: 7, stock: 80, minStock: 15, unit: "كيس", active: true },
+  { id: uid("p"), name: "بوشار كراميل", code: "SNK-015", category: "بوشار", cost: 3, price: 4.5, stock: 150, minStock: 25, unit: "كيس", active: true },
+]);
+
+const seedReps = () => ([
+  { id: uid("rep"), name: "أحمد سالم", phone: "01000000001", pin: "1111", active: true },
+  { id: uid("rep"), name: "محمود جابر", phone: "01000000002", pin: "2222", active: true },
+]);
+
+/* ---------------------------------------------------------------------
+   STORAGE HELPERS  (Firebase Firestore — every device (manager + every
+   rep) reads and writes the SAME cloud document, live, in real time)
+--------------------------------------------------------------------- */
+const db = firebase.firestore();
+const COLLECTION = "ecofoods";
+
+async function loadKey(key, fallback) {
+  try {
+    const snap = await db.collection(COLLECTION).doc(key).get();
+    return snap.exists ? snap.data().value : fallback;
+  } catch (e) {
+    console.error("load error", key, e);
+    return fallback;
+  }
+}
+async function saveKey(key, value) {
+  try {
+    await db.collection(COLLECTION).doc(key).set({ value });
+  } catch (e) {
+    console.error("storage error", key, e);
+  }
+}
+// subscribe(key, cb) — fires cb(value) immediately and again every time
+// ANY device changes this key. Returns an unsubscribe function.
+function subscribeKey(key, fallback, cb) {
+  return db.collection(COLLECTION).doc(key).onSnapshot(
+    (snap) => cb(snap.exists ? snap.data().value : fallback),
+    (err) => console.error("subscribe error", key, err)
+  );
+}
+
+/* ---------------------------------------------------------------------
+   SMALL UI PRIMITIVES
+--------------------------------------------------------------------- */
+function Btn({ children, onClick, variant = "primary", size = "md", className = "", type = "button", disabled }) {
+  const base = "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition active:scale-95 disabled:opacity-40 disabled:active:scale-100";
+  const sizes = { md: "px-4 py-3 text-sm", sm: "px-3 py-2 text-xs", lg: "px-5 py-4 text-base w-full" };
+  const styles = {
+    primary: { backgroundColor: T.primary, color: "#fff" },
+    amber: { backgroundColor: T.amber, color: T.primaryDark },
+    ghost: { backgroundColor: T.primarySoft, color: T.primary },
+    danger: { backgroundColor: T.dangerSoft, color: T.danger },
+    outline: { backgroundColor: "transparent", color: T.primary, border: `1.5px solid ${T.border}` },
+  };
+  return (
+    <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${sizes[size]} ${className}`} style={styles[variant]}>
+      {children}
+    </button>
+  );
+}
+
+function Card({ children, className = "", style = {} }) {
+  return (
+    <div className={`rounded-2xl p-4 ${className}`} style={{ backgroundColor: T.surface, border: `1px solid ${T.border}`, ...style }}>
+      {children}
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block mb-3">
+      <span className="block mb-1.5 text-xs font-bold" style={{ color: T.inkSoft }}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const inputStyle = {
+  width: "100%",
+  padding: "10px 12px",
+  borderRadius: "10px",
+  border: `1.5px solid ${T.border}`,
+  fontSize: "14px",
+  backgroundColor: "#FCFBF8",
+  color: T.ink,
+  outline: "none",
+};
+
+function Input(props) {
+  return <input {...props} style={{ ...inputStyle, ...(props.style || {}) }} />;
+}
+function Select(props) {
+  return <select {...props} style={{ ...inputStyle, ...(props.style || {}) }}>{props.children}</select>;
+}
+
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" style={{ backgroundColor: "rgba(20,20,15,0.5)" }} onClick={onClose}>
+      <div className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5" style={{ backgroundColor: T.surface }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-black text-lg" style={{ color: T.primaryDark }}>{title}</h3>
+          <button onClick={onClose} className="p-1.5 rounded-full" style={{ backgroundColor: T.primarySoft }}><span style={{fontSize: "1em"}}>✕</span></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value, accent }) {
+  return (
+    <Card className="flex flex-col gap-2">
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center text-base" style={{ backgroundColor: accent || T.primarySoft }}>
+        {icon}
+      </div>
+      <div>
+        <div className="text-lg font-black" style={{ color: T.primaryDark }}>{value}</div>
+        <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>{label}</div>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   LOCATION CAPTURE  (GPS — used to pin a customer's real visit location)
+--------------------------------------------------------------------- */
+function captureLocation() {
+  return new Promise((resolve, reject) => {
+    // Inside the Median Android app the native permission must be requested via its bridge
+    try {
+      const m = window.median || window.gonative;
+      if (m && m.android && m.android.geoLocation) m.android.geoLocation.promptLocationServices();
+    } catch (e) { /* not inside the app */ }
+    if (!navigator.geolocation) { reject(new Error("no geolocation")); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, capturedAt: nowISO() }),
+      (err) => reject(err),
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  });
+}
+
+function LocationCapture({ location, onCapture }) {
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+
+  const go = async () => {
+    setLoading(true); setErr("");
+    try {
+      const loc = await captureLocation();
+      onCapture(loc);
+    } catch (e) {
+      setErr("تعذر تحديد الموقع — اضغط \"سماح\" لو ظهرت رسالة، وتأكد إن الـ GPS شغال، وبعدين اضغط الزرار تاني");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="mb-3">
+      <span className="block mb-1.5 text-xs font-bold" style={{ color: T.inkSoft }}>موقع العميل (GPS)</span>
+      {location ? (
+        <div className="flex items-center justify-between rounded-xl p-2.5" style={{ backgroundColor: T.primarySoft }}>
+          <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" rel="noreferrer"
+            className="text-xs font-bold" style={{ color: T.primary }}>
+            <span style={{ fontSize: "1em" }}>📍</span> عرض الموقع على الخريطة
+          </a>
+          <button type="button" onClick={go} className="text-[11px] font-bold" style={{ color: T.inkSoft }}>
+            {loading ? "..." : "تحديث"}
+          </button>
+        </div>
+      ) : (
+        <Btn type="button" variant="ghost" onClick={go} disabled={loading}>
+          <span style={{ fontSize: "1em" }}>📍</span> {loading ? "جارِ تحديد الموقع..." : "تسجيل موقعي الحالي"}
+        </Btn>
+      )}
+      {err && <div className="text-[11px] font-bold mt-1" style={{ color: T.danger }}>{err}</div>}
+    </div>
+  );
+}
+
+function EmptyState({ text }) {
+  return (
+    <div className="text-center py-10 text-sm font-semibold" style={{ color: T.inkSoft }}>{text}</div>
+  );
+}
+
+function SimpleBarChart({ data }) {
+  const max = Math.max(1, ...data.map((d) => d["مبيعات"] || 0));
+  return (
+    <div className="flex items-end gap-3" style={{ height: 140 }}>
+      {data.map((d, i) => (
+        <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+          <div className="text-[10px] font-bold" style={{ color: T.primaryDark }}>{fmt(d["مبيعات"])}</div>
+          <div
+            className="w-full rounded-t-lg"
+            style={{ height: `${Math.max(4, (d["مبيعات"] / max) * 100)}%`, backgroundColor: T.primary }}
+          />
+          <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{d.name}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   MAIN APP
+--------------------------------------------------------------------- */
+function EcoFoodsApp() {
+  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [reps, setReps] = useState([]);
+  const [managerPin, setManagerPin] = useState("2580");
+  const [invoices, setInvoices] = useState([]);
+  const [invLog, setInvLog] = useState([]); // inventory ledger
+  const [repStock, setRepStock] = useState({}); // {repId: {productId: qty}}
+  const [expenses, setExpenses] = useState([]);
+  const [returns, setReturns] = useState([]);
+  const [payments, setPayments] = useState([]); // دفعات تحصيل البواقي
+
+  const [session, setSession] = useState(null); // {role:'manager'} | {role:'rep', repId}
+  const [tab, setTab] = useState("home");
+  const [printInvoice, setPrintInvoice] = useState(null);
+  const [saveTick, setSaveTick] = useState(0);
+
+  /* ---- live refs: last value WE wrote/received for each key, so an
+     echo of our own write never triggers a redundant re-write loop ---- */
+  const lastSeen = React.useRef({});
+  const seedingDone = React.useRef(false);
+
+  /* ---- subscribe to every doc in real time: any device's change
+     (manager's phone, any rep's phone) appears here instantly ---- */
+  useEffect(() => {
+    const readyKeys = new Set();
+    const markReady = (k) => { readyKeys.add(k); if (readyKeys.size >= 7) setLoading(false); };
+
+    const unsubCore = subscribeKey("ecofoods:core", null, (core) => {
+      const json = JSON.stringify(core);
+      if (lastSeen.current.core === json) return;
+      lastSeen.current.core = json;
+      if (core) {
+        setProducts(core.products || []);
+        setCustomers(core.customers || []);
+        setReps(core.reps || []);
+        if (core.managerPin === "1234") {
+          // one-time migration: move everyone off the old default PIN
+          const updated = { ...core, managerPin: "2580" };
+          lastSeen.current.core = JSON.stringify(updated);
+          setManagerPin("2580");
+          saveKey("ecofoods:core", updated);
+        } else {
+          setManagerPin(core.managerPin || "2580");
+        }
+      } else if (!seedingDone.current) {
+        seedingDone.current = true;
+        const p = seedProducts(), r = seedReps();
+        const seeded = { products: p, customers: [], reps: r, managerPin: "2580" };
+        lastSeen.current.core = JSON.stringify(seeded);
+        setProducts(p); setReps(r); setCustomers([]); setManagerPin("2580");
+        saveKey("ecofoods:core", seeded);
+      }
+      markReady("core");
+    });
+    const mk = (key, setter, fallback) => subscribeKey(key, fallback, (val) => {
+      const json = JSON.stringify(val);
+      if (lastSeen.current[key] === json) return;
+      lastSeen.current[key] = json;
+      setter(val);
+      markReady(key);
+    });
+    const unsubInv = mk("ecofoods:invoices", setInvoices, []);
+    const unsubLog = mk("ecofoods:inventory-log", setInvLog, []);
+    const unsubStock = mk("ecofoods:rep-stock", setRepStock, {});
+    const unsubExp = mk("ecofoods:expenses", setExpenses, []);
+    const unsubRet = mk("ecofoods:returns", setReturns, []);
+    const unsubPay = mk("ecofoods:payments", setPayments, []);
+
+    return () => { unsubCore(); unsubInv(); unsubLog(); unsubStock(); unsubExp(); unsubRet(); unsubPay(); };
+  }, []);
+
+  /* ---- write local changes to the cloud (skipped while still loading,
+     and skipped when the change came from the cloud itself — see lastSeen) ---- */
+  const persistCore = useCallback((p, c, r, mp) => {
+    const data = { products: p, customers: c, reps: r, managerPin: mp };
+    const json = JSON.stringify(data);
+    if (lastSeen.current.core === json) return;
+    lastSeen.current.core = json;
+    saveKey("ecofoods:core", data);
+  }, []);
+  const persist = (key, val) => {
+    const json = JSON.stringify(val);
+    if (lastSeen.current[key] === json) return;
+    lastSeen.current[key] = json;
+    saveKey(key, val);
+  };
+
+  useEffect(() => { if (!loading) persistCore(products, customers, reps, managerPin); }, [products, customers, reps, managerPin]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:invoices", invoices); }, [invoices]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:inventory-log", invLog); }, [invLog]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:rep-stock", repStock); }, [repStock]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:expenses", expenses); }, [expenses]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:returns", returns); }, [returns]); // eslint-disable-line
+  useEffect(() => { if (!loading) persist("ecofoods:payments", payments); }, [payments]); // eslint-disable-line
+
+  const addLog = (entry) => setInvLog((l) => [{ id: uid("log"), date: nowISO(), ...entry }, ...l]);
+
+  /* ---- derived numbers ---- */
+  const productMap = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
+  const repMap = useMemo(() => Object.fromEntries(reps.map((r) => [r.id, r])), [reps]);
+  const customerMap = useMemo(() => Object.fromEntries(customers.map((c) => [c.id, c])), [customers]);
+
+  const invoicesToday = invoices.filter((i) => i.date.slice(0, 10) === todayStr());
+  const invoicesMonth = invoices.filter((i) => i.date.slice(0, 7) === monthStr());
+  const salesTotalToday = invoicesToday.reduce((s, i) => s + i.total, 0);
+  const salesTotalMonth = invoicesMonth.reduce((s, i) => s + i.total, 0);
+  const expensesMonth = expenses.filter((e) => e.date.slice(0, 7) === monthStr()).reduce((s, e) => s + Number(e.amount), 0);
+  const cogsMonth = invoicesMonth.reduce((s, inv) => s + inv.items.reduce((ss, it) => ss + (productMap[it.productId]?.cost || 0) * it.qty, 0), 0);
+  const grossProfitMonth = salesTotalMonth - cogsMonth;
+  const netProfitMonth = grossProfitMonth - expensesMonth;
+  const lowStock = products.filter((p) => p.active && p.stock <= p.minStock);
+  const warehouseStockValue = products.reduce((s, p) => s + p.stock * p.cost, 0);
+  const totalOutstanding = customers.reduce((sum, c) => sum + customerLedger(c.id, invoices, payments).owed, 0);
+
+  /* ------------------------------------------------------------------
+     LOGIN SCREEN
+  ------------------------------------------------------------------ */
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: T.bg }} dir="rtl">
+        <style>{FONT_IMPORT}</style>
+        <div className="font-black animate-pulse" style={{ color: T.primary, fontFamily: "Tajawal" }}>...جارِ التحميل</div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <LoginScreen reps={reps} managerPin={managerPin} onLogin={setSession} />;
+  }
+
+  const isManager = session.role === "manager";
+  const currentRep = isManager ? null : repMap[session.repId];
+
+  /* ------------------------------------------------------------------
+     NAV
+  ------------------------------------------------------------------ */
+  const managerTabs = [
+    { id: "home", label: "الرئيسية", icon: "🏠" },
+    { id: "products", label: "الأصناف", icon: "📦" },
+    { id: "customers", label: "العملاء", icon: "👥" },
+    { id: "inventory", label: "المخزون", icon: "🚚" },
+    { id: "reports", label: "التقارير", icon: "📊" },
+    { id: "bawaqi", label: "البواقي", icon: "💳" },
+  ];
+  const repTabs = [
+    { id: "home", label: "الرئيسية", icon: "🏠" },
+    { id: "invoice", label: "فاتورة", icon: "🛒" },
+    { id: "stock", label: "مخزوني", icon: "📦" },
+    { id: "customers", label: "عملائي", icon: "👥" },
+    { id: "bawaqi", label: "البواقي", icon: "💳" },
+    { id: "more", label: "المزيد", icon: "📋" },
+  ];
+  const tabs = isManager ? managerTabs : repTabs;
+
+  return (
+    <div dir="rtl" className="min-h-screen pb-24" style={{ backgroundColor: T.bg, fontFamily: "'IBM Plex Sans Arabic', 'Tajawal', sans-serif" }}>
+      <style>{FONT_IMPORT}</style>
+
+      {/* top bar */}
+      <div className="sticky top-0 z-30 px-4 py-3 flex items-center justify-between" style={{ backgroundColor: T.primary }}>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: T.amber, color: T.primaryDark }}>E</div>
+          <div>
+            <div className="text-white font-black text-sm leading-tight" style={{ fontFamily: "Tajawal" }}>Eco Foods</div>
+            <div className="text-[11px] font-semibold" style={{ color: T.primarySoft }}>
+              {isManager ? "لوحة المدير" : `مندوب: ${currentRep?.name || ""}`}
+            </div>
+          </div>
+        </div>
+        <button onClick={() => setSession(null)} className="p-2 rounded-full" style={{ backgroundColor: "rgba(255,255,255,0.12)" }}>
+          <span style={{fontSize: "1em"}}>🚪</span>
+        </button>
+      </div>
+
+      <div className="max-w-md mx-auto px-4 pt-4">
+        {isManager ? (
+          <ManagerViews
+            tab={tab} setTab={setTab}
+            products={products} setProducts={setProducts}
+            customers={customers} setCustomers={setCustomers}
+            reps={reps} setReps={setReps}
+            repStock={repStock} setRepStock={setRepStock}
+            repMap={repMap} productMap={productMap} customerMap={customerMap}
+            invoices={invoices} invLog={invLog} addLog={addLog}
+            expenses={expenses} setExpenses={setExpenses}
+            returns={returns}
+            managerPin={managerPin} setManagerPin={setManagerPin}
+            payments={payments} setPayments={setPayments}
+            stats={{ salesTotalToday, salesTotalMonth, expensesMonth, grossProfitMonth, netProfitMonth, lowStock, warehouseStockValue, invoicesToday, invoicesMonth, totalOutstanding }}
+          />
+        ) : (
+          <RepViews
+            tab={tab} setTab={setTab}
+            rep={currentRep}
+            products={products} productMap={productMap}
+            customers={customers} setCustomers={setCustomers}
+            repStock={repStock} setRepStock={setRepStock}
+            setProducts={setProducts}
+            invoices={invoices} setInvoices={setInvoices}
+            addLog={addLog}
+            expenses={expenses} setExpenses={setExpenses}
+            returns={returns} setReturns={setReturns}
+            payments={payments} setPayments={setPayments}
+            customerMap={customerMap}
+            setPrintInvoice={setPrintInvoice}
+          />
+        )}
+      </div>
+
+      {/* bottom nav */}
+      <div className="fixed bottom-0 inset-x-0 z-30 px-3 pb-3 pt-2" style={{ backgroundColor: T.surface, borderTop: `1px solid ${T.border}` }}>
+        <div className="max-w-md mx-auto grid grid-cols-6 gap-1">
+          {tabs.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center gap-1 py-1.5 rounded-xl">
+                <span style={{ fontSize: "1.05rem" }}>{t.icon}</span>
+                <span className="text-[10px] font-bold" style={{ color: active ? T.primary : T.inkSoft }}>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {printInvoice && <InvoicePrintView invoice={printInvoice} productMap={productMap} customerMap={customerMap} repMap={repMap} onClose={() => setPrintInvoice(null)} />}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   LOGIN
+--------------------------------------------------------------------- */
+function LoginScreen({ reps, managerPin, onLogin }) {
+  const [mode, setMode] = useState(null); // 'manager' | 'rep'
+  const [repId, setRepId] = useState("");
+  const [pin, setPin] = useState("");
+  const [err, setErr] = useState("");
+
+  const submitManager = () => {
+    if (pin === managerPin) onLogin({ role: "manager" });
+    else setErr("الرقم السري غير صحيح");
+  };
+  const submitRep = () => {
+    const rep = reps.find((r) => r.id === repId);
+    if (!rep || !rep.active) { setErr("المندوب غير متاح"); return; }
+    if (pin === rep.pin) onLogin({ role: "rep", repId: rep.id });
+    else setErr("الرقم السري غير صحيح");
+  };
+
+  return (
+    <div dir="rtl" className="min-h-screen flex flex-col items-center justify-center px-6" style={{ backgroundColor: T.primary, fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
+      <style>{FONT_IMPORT}</style>
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl mb-3" style={{ backgroundColor: T.amber, color: T.primaryDark }}>E</div>
+      <h1 className="text-white font-black text-2xl mb-1" style={{ fontFamily: "Tajawal" }}>Eco Foods</h1>
+      <p className="text-sm font-semibold mb-8" style={{ color: T.primarySoft }}>نظام إدارة المبيعات والمخزون</p>
+
+      <div className="w-full max-w-sm rounded-2xl p-5" style={{ backgroundColor: T.surface }}>
+        {!mode && (
+          <div className="flex flex-col gap-3">
+            <Btn size="lg" variant="primary" onClick={() => { setMode("manager"); setErr(""); }}>
+              <span style={{fontSize: "1em"}}>🧑‍💼</span> دخول المدير
+            </Btn>
+            <Btn size="lg" variant="amber" onClick={() => { setMode("rep"); setErr(""); }}>
+              <span style={{fontSize: "1em"}}>🚚</span> دخول مندوب
+            </Btn>
+          </div>
+        )}
+
+        {mode === "manager" && (
+          <div>
+            <Field label="الرقم السري للمدير">
+              <Input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
+            </Field>
+            {err && <div className="text-xs font-bold mb-3" style={{ color: T.danger }}>{err}</div>}
+            <Btn size="lg" onClick={submitManager}>دخول</Btn>
+            <button className="w-full text-center mt-3 text-xs font-bold" style={{ color: T.inkSoft }} onClick={() => setMode(null)}>رجوع</button>
+          </div>
+        )}
+
+        {mode === "rep" && (
+          <div>
+            <Field label="اختر اسمك">
+              <Select value={repId} onChange={(e) => setRepId(e.target.value)}>
+                <option value="">-- اختر المندوب --</option>
+                {reps.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="الرقم السري">
+              <Input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
+            </Field>
+            {err && <div className="text-xs font-bold mb-3" style={{ color: T.danger }}>{err}</div>}
+            <Btn size="lg" variant="amber" onClick={submitRep}>دخول</Btn>
+            <button className="w-full text-center mt-3 text-xs font-bold" style={{ color: T.inkSoft }} onClick={() => setMode(null)}>رجوع</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* =======================================================================
+   MANAGER VIEWS
+======================================================================= */
+function ManagerViews(props) {
+  const { tab } = props;
+  if (tab === "home") return <ManagerHome {...props} />;
+  if (tab === "products") return <ProductsManager {...props} />;
+  if (tab === "customers") return <CustomersManager {...props} />;
+  if (tab === "inventory") return <InventoryManager {...props} />;
+  if (tab === "reports") return <ReportsManager {...props} />;
+  if (tab === "bawaqi") return <BawaqiView {...props} rep={null} />;
+  return null;
+}
+
+function ManagerHome({ setTab, stats, products, reps, customers, invoices, expenses }) {
+  const byRep = reps.map((r) => ({
+    name: r.name.split(" ")[0],
+    مبيعات: invoices.filter((i) => i.repId === r.id && i.date.slice(0, 7) === monthStr()).reduce((s, i) => s + i.total, 0),
+  }));
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard icon="💰" label="مبيعات اليوم" value={money(stats.salesTotalToday)} accent={T.primary} />
+        <StatCard icon="📈" label="مبيعات الشهر" value={money(stats.salesTotalMonth)} accent={T.amber} />
+        <StatCard icon="📦" label="قيمة مخزون المصنع" value={money(stats.warehouseStockValue)} />
+        <StatCard icon="👥" label="عدد العملاء" value={customers.length} />
+        <StatCard icon="📄" label="فواتير الشهر" value={stats.invoicesMonth.length} />
+        <StatCard icon="👛" label="مصروفات الشهر" value={money(stats.expensesMonth)} />
+        <StatCard icon="💳" label="إجمالي البواقي عند العملاء" value={money(stats.totalOutstanding)} accent={T.danger} />
+      </div>
+
+      <Card style={{ backgroundColor: T.primaryDark }}>
+        <div className="text-white text-xs font-bold mb-2" style={{ color: T.primarySoft }}>الأرباح (سري - للمدير فقط)</div>
+        <div className="flex justify-between items-end">
+          <div>
+            <div className="text-white text-[11px] font-semibold">مجمل الربح</div>
+            <div className="text-white font-black text-lg">{money(stats.grossProfitMonth)}</div>
+          </div>
+          <div className="text-left">
+            <div className="text-[11px] font-semibold" style={{ color: T.amberSoft }}>صافي الربح</div>
+            <div className="font-black text-lg" style={{ color: T.amber }}>{money(stats.netProfitMonth)}</div>
+          </div>
+        </div>
+      </Card>
+
+      {stats.lowStock.length > 0 && (
+        <Card style={{ borderColor: T.danger, backgroundColor: T.dangerSoft }}>
+          <div className="flex items-center gap-2 mb-2 font-black text-sm" style={{ color: T.danger }}>
+            <span style={{fontSize: "1em"}}>⚠️</span> تنبيه نقص مخزون ({stats.lowStock.length})
+          </div>
+          <div className="flex flex-col gap-1">
+            {stats.lowStock.slice(0, 5).map((p) => (
+              <div key={p.id} className="flex justify-between text-xs font-semibold" style={{ color: T.ink }}>
+                <span>{p.name}</span><span>متبقي {p.stock} {p.unit}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {byRep.length > 0 && (
+        <Card>
+          <div className="font-black text-sm mb-2" style={{ color: T.primaryDark }}>مبيعات الشهر لكل مندوب</div>
+          <SimpleBarChart data={byRep} />
+
+        </Card>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Btn variant="ghost" onClick={() => setTab("products")}><span style={{fontSize: "1em"}}>📦</span> إدارة الأصناف</Btn>
+        <Btn variant="ghost" onClick={() => setTab("inventory")}><span style={{fontSize: "1em"}}>🔁</span> تسليم بضاعة</Btn>
+      </div>
+    </div>
+  );
+}
+
+function ProductsManager({ products, setProducts }) {
+  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState(null); // product or {} for new
+  const filtered = products.filter((p) => p.name.includes(q) || p.code.includes(q));
+
+  const save = (form) => {
+    if (form.id) {
+      setProducts((ps) => ps.map((p) => (p.id === form.id ? form : p)));
+    } else {
+      setProducts((ps) => [...ps, { ...form, id: uid("p") }]);
+    }
+    setEditing(null);
+  };
+  const remove = (id) => setProducts((ps) => ps.filter((p) => p.id !== id));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <span style={{fontSize: "1em"}}>🔎</span>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث عن صنف..." style={{ paddingRight: 34 }} />
+        </div>
+        <Btn onClick={() => setEditing({})}><span style={{fontSize: "1em"}}>➕</span></Btn>
+      </div>
+      <div className="flex flex-col gap-2">
+        {filtered.length === 0 && <EmptyState text="لا توجد أصناف" />}
+        {filtered.map((p) => (
+          <Card key={p.id} className="flex items-center justify-between">
+            <div>
+              <div className="font-bold text-sm" style={{ color: T.ink }}>{p.name} {!p.active && <span className="text-[10px] font-semibold" style={{ color: T.danger }}>(معطل)</span>}</div>
+              <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>{p.code} · {p.category} · مخزون {p.stock} {p.unit}</div>
+              <div className="text-[11px] font-bold mt-0.5" style={{ color: T.primary }}>تكلفة {money(p.cost)} → بيع {money(p.price)}</div>
+            </div>
+            <div className="flex gap-1">
+              <button onClick={() => setEditing(p)} className="p-2 rounded-lg" style={{ backgroundColor: T.primarySoft }}><span style={{fontSize: "1em"}}>✏️</span></button>
+              <button onClick={() => remove(p.id)} className="p-2 rounded-lg" style={{ backgroundColor: T.dangerSoft }}><span style={{fontSize: "1em"}}>🗑️</span></button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {editing && <ProductForm product={editing} onSave={save} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function ProductForm({ product, onSave, onClose }) {
+  const [f, setF] = useState({
+    id: product.id, name: product.name || "", code: product.code || "", category: product.category || "",
+    cost: product.cost ?? "", price: product.price ?? "", stock: product.stock ?? 0, minStock: product.minStock ?? 10,
+    unit: product.unit || "قطعة", active: product.active ?? true,
+  });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  return (
+    <Modal title={product.id ? "تعديل صنف" : "إضافة صنف جديد"} onClose={onClose}>
+      <Field label="اسم الصنف"><Input value={f.name} onChange={set("name")} /></Field>
+      <Field label="كود الصنف"><Input value={f.code} onChange={set("code")} /></Field>
+      <Field label="التصنيف"><Input value={f.category} onChange={set("category")} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="سعر التكلفة"><Input type="number" value={f.cost} onChange={set("cost")} /></Field>
+        <Field label="سعر البيع"><Input type="number" value={f.price} onChange={set("price")} /></Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="المخزون الحالي"><Input type="number" value={f.stock} onChange={set("stock")} /></Field>
+        <Field label="حد التنبيه الأدنى"><Input type="number" value={f.minStock} onChange={set("minStock")} /></Field>
+      </div>
+      <Field label="الوحدة"><Input value={f.unit} onChange={set("unit")} /></Field>
+      <label className="flex items-center gap-2 mb-4">
+        <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />
+        <span className="text-xs font-bold" style={{ color: T.inkSoft }}>الصنف مفعل</span>
+      </label>
+      <Btn size="lg" onClick={() => onSave({ ...f, cost: Number(f.cost), price: Number(f.price), stock: Number(f.stock), minStock: Number(f.minStock) })}>
+        <span style={{fontSize: "1em"}}>✔️</span> حفظ
+      </Btn>
+    </Modal>
+  );
+}
+
+function CustomersManager({ customers, setCustomers, reps, repMap, invoices, payments }) {
+  const owedOf = (id) => customerLedger(id, invoices, payments).owed;
+  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState(null);
+  const filtered = customers.filter((c) => c.name.includes(q) || (c.phone || "").includes(q));
+
+  const save = (form) => {
+    if (form.id) setCustomers((cs) => cs.map((c) => (c.id === form.id ? form : c)));
+    else setCustomers((cs) => [...cs, { ...form, id: uid("c"), balance: 0, totalPurchases: 0 }]);
+    setEditing(null);
+  };
+  const remove = (id) => setCustomers((cs) => cs.filter((c) => c.id !== id));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <span style={{fontSize: "1em"}}>🔎</span>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث عن عميل..." style={{ paddingRight: 34 }} />
+        </div>
+        <Btn onClick={() => setEditing({})}><span style={{fontSize: "1em"}}>➕</span></Btn>
+      </div>
+      <div className="flex flex-col gap-2">
+        {filtered.length === 0 && <EmptyState text="لا يوجد عملاء بعد" />}
+        {filtered.map((c) => (
+          <Card key={c.id} className="flex items-center justify-between">
+            <div>
+              <div className="font-bold text-sm" style={{ color: T.ink }}>{c.name}</div>
+              <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>{c.phone} · {c.area}</div>
+              <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>المندوب: {repMap[c.repId]?.name || "-"}</div>
+              {c.location && (
+                <a href={`https://www.google.com/maps?q=${c.location.lat},${c.location.lng}`} target="_blank" rel="noreferrer"
+                  className="text-[11px] font-bold inline-block mt-0.5" style={{ color: T.primary }}>
+                  <span style={{ fontSize: "1em" }}>📍</span> الموقع
+                </a>
+              )}
+            </div>
+            <div className="text-left">
+              <div className="text-xs font-black" style={{ color: owedOf(c.id) > 0.009 ? T.danger : T.good }}>{owedOf(c.id) > 0.009 ? "باقي " + money(owedOf(c.id)) : "لا باقي"}</div>
+              <button onClick={() => setEditing(c)} className="mt-1 p-1.5 rounded-lg" style={{ backgroundColor: T.primarySoft }}><span style={{fontSize: "1em"}}>✏️</span></button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {editing && <CustomerForm customer={editing} reps={reps} onSave={save} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function CustomerForm({ customer, reps, onSave, onClose }) {
+  const [f, setF] = useState({
+    id: customer.id, name: customer.name || "", phone: customer.phone || "", address: customer.address || "",
+    area: customer.area || "", notes: customer.notes || "", repId: customer.repId || (reps[0]?.id || ""),
+    balance: customer.balance || 0, totalPurchases: customer.totalPurchases || 0, location: customer.location || null,
+  });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  return (
+    <Modal title={customer.id ? "تعديل عميل" : "عميل جديد"} onClose={onClose}>
+      <Field label="اسم العميل"><Input value={f.name} onChange={set("name")} /></Field>
+      <Field label="رقم الهاتف"><Input value={f.phone} onChange={set("phone")} /></Field>
+      <Field label="العنوان"><Input value={f.address} onChange={set("address")} /></Field>
+      <Field label="المنطقة"><Input value={f.area} onChange={set("area")} /></Field>
+      <Field label="المندوب المسؤول">
+        <Select value={f.repId} onChange={set("repId")}>
+          {reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="ملاحظات"><Input value={f.notes} onChange={set("notes")} /></Field>
+      <LocationCapture location={f.location} onCapture={(loc) => setF({ ...f, location: loc })} />
+      <Btn size="lg" onClick={() => onSave(f)}><span style={{fontSize: "1em"}}>✔️</span> حفظ</Btn>
+    </Modal>
+  );
+}
+
+function InventoryManager(props) {
+  const { products, setProducts, reps, setReps, repStock, setRepStock, repMap, productMap, invLog, addLog, returns } = props;
+  const [subtab, setSubtab] = useState("transfer");
+  const [settleRepId, setSettleRepId] = useState(null);
+  const [transferRep, setTransferRep] = useState(reps[0]?.id || "");
+  const [transferProduct, setTransferProduct] = useState(products[0]?.id || "");
+  const [transferQty, setTransferQty] = useState("");
+  const [showRepForm, setShowRepForm] = useState(null);
+
+  const doTransfer = () => {
+    const qty = Number(transferQty);
+    const prod = productMap[transferProduct];
+    if (!qty || qty <= 0 || !prod || qty > prod.stock) return;
+    setProducts((ps) => ps.map((p) => (p.id === transferProduct ? { ...p, stock: p.stock - qty } : p)));
+    setRepStock((rs) => ({ ...rs, [transferRep]: { ...(rs[transferRep] || {}), [transferProduct]: (rs[transferRep]?.[transferProduct] || 0) + qty } }));
+    addLog({ type: "تسليم لمندوب", productId: transferProduct, qty, repId: transferRep, user: "المدير" });
+    setTransferQty("");
+  };
+
+  const saveRep = (form) => {
+    if (form.id) setReps((rs) => rs.map((r) => (r.id === form.id ? form : r)));
+    else setReps((rs) => [...rs, { ...form, id: uid("rep") }]);
+    setShowRepForm(null);
+  };
+  const toggleRep = (id) => setReps((rs) => rs.map((r) => (r.id === id ? { ...r, active: !r.active } : r)));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[["transfer", "تسليم بضاعة"], ["reps", "المندوبين"], ["stock", "مخزون المندوبين"], ["log", "سجل الحركة"], ["returns", "المرتجعات"]].map(([id, label]) => (
+          <button key={id} onClick={() => setSubtab(id)} className="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap"
+            style={{ backgroundColor: subtab === id ? T.primary : T.primarySoft, color: subtab === id ? "#fff" : T.primary }}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subtab === "transfer" && (
+        <Card>
+          <div className="font-black text-sm mb-3" style={{ color: T.primaryDark }}>تسليم بضاعة من المصنع لمندوب</div>
+          <Field label="المندوب">
+            <Select value={transferRep} onChange={(e) => setTransferRep(e.target.value)}>
+              {reps.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="الصنف">
+            <Select value={transferProduct} onChange={(e) => setTransferProduct(e.target.value)}>
+              {products.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name} (متاح {p.stock})</option>)}
+            </Select>
+          </Field>
+          <Field label="الكمية"><Input type="number" value={transferQty} onChange={(e) => setTransferQty(e.target.value)} /></Field>
+          <Btn size="lg" onClick={doTransfer}><span style={{fontSize: "1em"}}>🔁</span> تسليم</Btn>
+        </Card>
+      )}
+
+      {subtab === "reps" && (
+        <div className="flex flex-col gap-2">
+          <Btn onClick={() => setShowRepForm({})}><span style={{fontSize: "1em"}}>➕</span> إضافة مندوب</Btn>
+          {reps.map((r) => (
+            <Card key={r.id} className="flex items-center justify-between">
+              <div>
+                <div className="font-bold text-sm" style={{ color: T.ink }}>{r.name} {!r.active && <span className="text-[10px]" style={{ color: T.danger }}>(معطل)</span>}</div>
+                <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>{r.phone} · الرقم السري: {r.pin}</div>
+              </div>
+              <div className="flex gap-1">
+                <button onClick={() => setShowRepForm(r)} className="p-2 rounded-lg" style={{ backgroundColor: T.primarySoft }}><span style={{fontSize: "1em"}}>✏️</span></button>
+                <button onClick={() => toggleRep(r.id)} className="p-2 rounded-lg" style={{ backgroundColor: r.active ? T.dangerSoft : T.primarySoft }}>
+                  {r.active ? <span style={{fontSize: "1em"}}>🙈</span> : <span style={{fontSize: "1em"}}>👁️</span>}
+                </button>
+              </div>
+            </Card>
+          ))}
+          {showRepForm && <RepForm rep={showRepForm} onSave={saveRep} onClose={() => setShowRepForm(null)} />}
+        </div>
+      )}
+
+      {subtab === "stock" && (
+        <div className="flex flex-col gap-3">
+          {reps.map((r) => {
+            const items = Object.entries(repStock[r.id] || {}).filter(([, q]) => q > 0);
+            return (
+              <Card key={r.id}>
+                <div className="font-black text-sm mb-2" style={{ color: T.primaryDark }}>{r.name}</div>
+                {items.length === 0 && <div className="text-xs" style={{ color: T.inkSoft }}>لا يوجد مخزون (الرصيد صفر)</div>}
+                {items.map(([pid, q]) => (
+                  <div key={pid} className="flex justify-between text-xs font-semibold py-0.5" style={{ color: T.ink }}>
+                    <span>{productMap[pid]?.name}</span><span>{q} {productMap[pid]?.unit}</span>
+                  </div>
+                ))}
+                {items.length > 0 && (
+                  <div className="mt-3">
+                    <Btn size="sm" variant="ghost" onClick={() => setSettleRepId(r.id)}>📥 استلام المتبقي في المخزن</Btn>
+                  </div>
+                )}
+                {settleRepId === r.id && (
+                  <Modal title="استلام المتبقي من المندوب" onClose={() => setSettleRepId(null)}>
+                    <div className="text-xs font-semibold mb-3" style={{ color: T.inkSoft }}>سيتم إضافة الأصناف دي لمخزن المصنع ويصبح رصيد {r.name} صفر:</div>
+                    {items.map(([pid, q]) => (
+                      <div key={pid} className="flex justify-between text-sm font-semibold py-1" style={{ color: T.ink }}>
+                        <span>{productMap[pid]?.name}</span><span>{q} {productMap[pid]?.unit}</span>
+                      </div>
+                    ))}
+                    <div className="grid grid-cols-2 gap-2 mt-4">
+                      <Btn variant="ghost" onClick={() => setSettleRepId(null)}>إلغاء</Btn>
+                      <Btn onClick={() => {
+                        returnRepStockToWarehouse({ repId: r.id, userName: "المدير", repStock, setRepStock, setProducts, addLog });
+                        setSettleRepId(null);
+                      }}>تأكيد الاستلام</Btn>
+                    </div>
+                  </Modal>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {subtab === "log" && (
+        <div className="flex flex-col gap-2">
+          {invLog.length === 0 && <EmptyState text="لا توجد حركات مخزون بعد" />}
+          {invLog.slice(0, 60).map((l) => (
+            <Card key={l.id} className="flex justify-between items-center py-2.5">
+              <div>
+                <div className="text-xs font-bold" style={{ color: T.ink }}>{l.type} — {productMap[l.productId]?.name || "-"}</div>
+                <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{new Date(l.date).toLocaleString("ar-EG")} {l.repId ? `· ${repMap[l.repId]?.name || ""}` : ""}</div>
+              </div>
+              <div className="font-black text-sm" style={{ color: T.primary }}>{l.qty}</div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {subtab === "returns" && (
+        <div className="flex flex-col gap-2">
+          {returns.length === 0 && <EmptyState text="لا توجد مرتجعات" />}
+          {returns.map((r) => (
+            <Card key={r.id}>
+              <div className="text-xs font-bold" style={{ color: T.ink }}>{productMap[r.productId]?.name} × {r.qty}</div>
+              <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{repMap[r.repId]?.name} · {customerMapName(r)} · {new Date(r.date).toLocaleString("ar-EG")}</div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  function customerMapName(r) { return r.customerName || ""; }
+}
+
+function RepForm({ rep, onSave, onClose }) {
+  const [f, setF] = useState({ id: rep.id, name: rep.name || "", phone: rep.phone || "", pin: rep.pin || "1111", active: rep.active ?? true });
+  return (
+    <Modal title={rep.id ? "تعديل مندوب" : "إضافة مندوب"} onClose={onClose}>
+      <Field label="الاسم"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <Field label="رقم الهاتف"><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+      <Field label="الرقم السري"><Input value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value })} /></Field>
+      <Btn size="lg" onClick={() => onSave(f)}><span style={{fontSize: "1em"}}>✔️</span> حفظ</Btn>
+    </Modal>
+  );
+}
+
+function ReportsManager({ invoices, expenses, productMap, repMap, customerMap, reps, products, customers }) {
+  const [filterRep, setFilterRep] = useState("");
+  const [filterFrom, setFilterFrom] = useState("");
+  const [filterTo, setFilterTo] = useState("");
+
+  const filtered = invoices.filter((i) => {
+    if (filterRep && i.repId !== filterRep) return false;
+    if (filterFrom && i.date.slice(0, 10) < filterFrom) return false;
+    if (filterTo && i.date.slice(0, 10) > filterTo) return false;
+    return true;
+  });
+  const totalSales = filtered.reduce((s, i) => s + i.total, 0);
+  const totalCogs = filtered.reduce((s, i) => s + i.items.reduce((ss, it) => ss + (productMap[it.productId]?.cost || 0) * it.qty, 0), 0);
+  const totalProfit = totalSales - totalCogs;
+
+  const exportCsv = () => {
+    const rows = [["رقم الفاتورة", "التاريخ", "المندوب", "العميل", "الإجمالي"]];
+    filtered.forEach((i) => rows.push([i.number, new Date(i.date).toLocaleString("ar-EG"), repMap[i.repId]?.name || "", customerMap[i.customerId]?.name || "", i.total]));
+    const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "تقرير-المبيعات.csv"; a.click();
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card>
+        <div className="font-black text-sm mb-2" style={{ color: T.primaryDark }}>فلترة</div>
+        <Field label="المندوب">
+          <Select value={filterRep} onChange={(e) => setFilterRep(e.target.value)}>
+            <option value="">الكل</option>
+            {reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="من تاريخ"><Input type="date" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} /></Field>
+          <Field label="إلى تاريخ"><Input type="date" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} /></Field>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-3 gap-2">
+        <StatCard icon="💰" label="مبيعات" value={money(totalSales)} />
+        <StatCard icon="📦" label="تكلفة البضاعة" value={money(totalCogs)} />
+        <StatCard icon="📈" label="مجمل الربح" value={money(totalProfit)} accent={T.amber} />
+      </div>
+
+      <Btn variant="ghost" onClick={exportCsv}><span style={{fontSize: "1em"}}>📄</span> تصدير Excel/CSV</Btn>
+
+      <div className="flex flex-col gap-2">
+        {filtered.length === 0 && <EmptyState text="لا توجد فواتير مطابقة" />}
+        {filtered.slice(0, 40).map((i) => (
+          <Card key={i.id} className="flex justify-between items-center py-2.5">
+            <div>
+              <div className="text-xs font-bold" style={{ color: T.ink }}>فاتورة #{i.number} — {customerMap[i.customerId]?.name || "عميل"}</div>
+              <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{repMap[i.repId]?.name} · {new Date(i.date).toLocaleString("ar-EG")}</div>
+            </div>
+            <div className="font-black text-sm" style={{ color: T.primary }}>{money(i.total)}</div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =======================================================================
+   REP VIEWS
+======================================================================= */
+function RepViews(props) {
+  const { tab } = props;
+  if (tab === "home") return <RepHome {...props} />;
+  if (tab === "invoice") return <NewInvoice {...props} />;
+  if (tab === "stock") return <MyStock {...props} />;
+  if (tab === "customers") return <MyCustomers {...props} />;
+  if (tab === "more") return <RepMore {...props} />;
+  if (tab === "bawaqi") return <BawaqiView {...props} />;
+  return null;
+}
+
+function RepHome({ rep, invoices, setTab, customers, repStock, customerMap }) {
+  const myInvoicesToday = invoices.filter((i) => i.repId === rep.id && i.date.slice(0, 10) === todayStr());
+  const total = myInvoicesToday.reduce((s, i) => s + i.total, 0);
+  const myCustomers = customers.filter((c) => c.repId === rep.id);
+  const stockCount = Object.values(repStock[rep.id] || {}).reduce((s, q) => s + q, 0);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard icon="💰" label="مبيعات اليوم" value={money(total)} accent={T.primary} />
+        <StatCard icon="📄" label="عدد الفواتير" value={myInvoicesToday.length} />
+        <StatCard icon="📦" label="المخزون معي" value={stockCount} />
+        <StatCard icon="👥" label="عملائي" value={myCustomers.length} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Btn size="lg" variant="amber" onClick={() => setTab("invoice")}><span style={{fontSize: "1em"}}>➕</span> فاتورة جديدة</Btn>
+        <Btn size="lg" variant="ghost" onClick={() => setTab("customers")}><span style={{fontSize: "1em"}}>👥</span> عميل جديد</Btn>
+      </div>
+      <Card>
+        <div className="font-black text-sm mb-2" style={{ color: T.primaryDark }}>فواتير اليوم</div>
+        {myInvoicesToday.length === 0 && <EmptyState text="لا توجد فواتير اليوم بعد" />}
+        {myInvoicesToday.map((i) => (
+          <div key={i.id} className="flex justify-between text-xs font-semibold py-1.5" style={{ borderTop: `1px solid ${T.border}`, color: T.ink }}>
+            <span>{customerMap[i.customerId]?.name || "عميل"}</span><span className="font-black" style={{ color: T.primary }}>{money(i.total)}</span>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+function NewInvoice({ rep, products, productMap, customers, customerMap, repStock, setRepStock, invoices, setInvoices, addLog, setPrintInvoice, setTab }) {
+  const [customerId, setCustomerId] = useState(customers.filter((c) => c.repId === rep.id)[0]?.id || "");
+  const [lines, setLines] = useState([]);
+  const [discount, setDiscount] = useState(0);
+  const [paidInput, setPaidInput] = useState("");
+  const myStock = repStock[rep.id] || {};
+  const availableProducts = products.filter((p) => (myStock[p.id] || 0) > 0);
+
+  const addLine = () => {
+    const first = availableProducts[0];
+    if (!first) return;
+    setLines((l) => [...l, { productId: first.id, qty: 1, price: first.price }]);
+  };
+  const updateLine = (idx, patch) => setLines((l) => l.map((ln, i) => (i === idx ? { ...ln, ...patch } : ln)));
+  const removeLine = (idx) => setLines((l) => l.filter((_, i) => i !== idx));
+
+  const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0);
+  const total = Math.max(0, subtotal - Number(discount || 0));
+  const paid = paidInput === "" ? total : Math.min(Math.max(Number(paidInput) || 0, 0), total);
+  const remaining = Math.max(0, Math.round((total - paid) * 100) / 100);
+
+  const submit = () => {
+    if (!customerId || lines.length === 0) return;
+    for (const l of lines) if (l.qty > (myStock[l.productId] || 0)) { alert("الكمية أكبر من المتاح لديك"); return; }
+
+    const invoice = {
+      id: uid("inv"), number: Math.floor(1000 + Math.random() * 9000), date: nowISO(),
+      repId: rep.id, customerId, items: lines.map((l) => ({ ...l })), subtotal, discount: Number(discount || 0), total,
+      paid, remaining,
+    };
+    setInvoices((inv) => [invoice, ...inv]);
+    setRepStock((rs) => {
+      const next = { ...(rs[rep.id] || {}) };
+      lines.forEach((l) => { next[l.productId] = (next[l.productId] || 0) - l.qty; });
+      return { ...rs, [rep.id]: next };
+    });
+    lines.forEach((l) => addLog({ type: "بيع", productId: l.productId, qty: l.qty, repId: rep.id, user: rep.name }));
+    setLines([]); setDiscount(0); setPaidInput("");
+    setPrintInvoice(invoice);
+    setTab("home");
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card>
+        <Field label="العميل">
+          <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+            <option value="">-- اختر العميل --</option>
+            {customers.filter((c) => c.repId === rep.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+      </Card>
+
+      <div className="flex flex-col gap-2">
+        {lines.map((l, idx) => (
+          <Card key={idx}>
+            <div className="flex gap-2 mb-2">
+              <Select value={l.productId} onChange={(e) => {
+                const p = productMap[e.target.value];
+                updateLine(idx, { productId: e.target.value, price: p.price });
+              }}>
+                {availableProducts.map((p) => <option key={p.id} value={p.id}>{p.name} (متاح {myStock[p.id]})</option>)}
+              </Select>
+              <button onClick={() => removeLine(idx)} className="p-2 rounded-lg shrink-0" style={{ backgroundColor: T.dangerSoft }}><span style={{fontSize: "1em"}}>🗑️</span></button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <span className="block mb-1 text-[10px] font-bold" style={{ color: T.inkSoft }}>الكمية</span>
+                <Input type="number" min="1" max={myStock[l.productId]} value={l.qty} onChange={(e) => updateLine(idx, { qty: Math.min(Number(e.target.value), myStock[l.productId] || 0) })} />
+              </div>
+              <div>
+                <span className="block mb-1 text-[10px] font-bold" style={{ color: T.inkSoft }}>السعر</span>
+                <Input type="number" value={l.price} onChange={(e) => updateLine(idx, { price: Number(e.target.value) })} />
+              </div>
+            </div>
+          </Card>
+        ))}
+        <Btn variant="ghost" onClick={addLine} disabled={availableProducts.length === 0}><span style={{fontSize: "1em"}}>➕</span> إضافة صنف</Btn>
+        {availableProducts.length === 0 && <div className="text-xs font-semibold text-center" style={{ color: T.inkSoft }}>لا يوجد لديك مخزون — راجع المدير</div>}
+      </div>
+
+      <Card>
+        <Field label="الخصم"><Input type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} /></Field>
+        <div className="flex justify-between text-sm font-semibold py-1" style={{ color: T.inkSoft }}><span>الإجمالي الفرعي</span><span>{money(subtotal)}</span></div>
+        <div className="flex justify-between text-lg font-black pt-1" style={{ color: T.primaryDark, borderTop: `1px solid ${T.border}` }}><span>الإجمالي</span><span>{money(total)}</span></div>
+        <div className="mt-3">
+          <Field label="المدفوع الآن (سيبه فاضي لو العميل دفع كل المبلغ)">
+            <Input type="number" value={paidInput} onChange={(e) => setPaidInput(e.target.value)} placeholder={String(total)} />
+          </Field>
+        </div>
+        {remaining > 0 && (
+          <div className="flex justify-between text-sm font-black py-1" style={{ color: T.danger }}>
+            <span>الباقي على العميل (هيتسجل في البواقي)</span><span>{money(remaining)}</span>
+          </div>
+        )}
+      </Card>
+
+      <Btn size="lg" variant="amber" onClick={submit} disabled={!customerId || lines.length === 0}>
+        <span style={{fontSize: "1em"}}>🖨️</span> حفظ وطباعة الفاتورة
+      </Btn>
+    </div>
+  );
+}
+
+/* البواقي: what each customer still owes. Payments are applied to the oldest unpaid invoices first. */
+function customerLedger(customerId, invoices, payments) {
+  const unpaid = (invoices || [])
+    .filter((i) => i.customerId === customerId && Number(i.remaining) > 0)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  let pool = (payments || [])
+    .filter((x) => x.customerId === customerId)
+    .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+  const open = [];
+  unpaid.forEach((inv) => {
+    const used = Math.min(Number(inv.remaining), pool);
+    pool -= used;
+    const left = Math.round((Number(inv.remaining) - used) * 100) / 100;
+    if (left > 0.009) open.push({ inv, left });
+  });
+  return { owed: open.reduce((sum, o) => sum + o.left, 0), open };
+}
+
+function PayModal({ customer, owed, onSave, onClose }) {
+  const [amount, setAmount] = useState(String(Math.round(owed * 100) / 100));
+  const [note, setNote] = useState("");
+  const val = Math.min(Math.max(Number(amount) || 0, 0), owed);
+  return (
+    <Modal title={`تسجيل دفعة — ${customer.name}`} onClose={onClose}>
+      <div className="text-xs font-semibold mb-3" style={{ color: T.inkSoft }}>المتبقي على العميل: {money(owed)}</div>
+      <Field label="المبلغ المدفوع الآن"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+      <Field label="ملاحظة (اختياري)"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      <div className="text-sm font-black mb-3" style={{ color: owed - val > 0.009 ? T.danger : T.good }}>
+        بعد الدفعة يتبقى: {money(owed - val)}
+      </div>
+      <Btn size="lg" disabled={val <= 0} onClick={() => onSave(val, note)}>✔️ تأكيد الدفعة</Btn>
+    </Modal>
+  );
+}
+
+function BawaqiView({ rep, customers, invoices, payments, setPayments, repMap }) {
+  const [q, setQ] = useState("");
+  const [paying, setPaying] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+  const scope = rep ? customers.filter((c) => c.repId === rep.id) : customers;
+  const allRows = scope
+    .map((c) => ({ c, ...customerLedger(c.id, invoices, payments) }))
+    .filter((r) => r.owed > 0.009)
+    .sort((a, b) => b.owed - a.owed);
+  const totalOwed = allRows.reduce((sum, r) => sum + r.owed, 0);
+  const rows = allRows.filter((r) => r.c.name.includes(q) || (r.c.phone || "").includes(q));
+
+  const savePayment = (c, owed) => (amount, note) => {
+    setPayments((ps) => [{
+      id: uid("pay"), date: nowISO(), customerId: c.id,
+      repId: rep ? rep.id : c.repId, receivedBy: rep ? rep.name : "المدير",
+      amount, note,
+    }, ...ps]);
+    setPaying(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card style={{ backgroundColor: T.primaryDark }}>
+        <div className="text-[11px] font-bold" style={{ color: T.primarySoft }}>إجمالي البواقي {rep ? "عند عملائي" : "عند كل العملاء"}</div>
+        <div className="font-black text-xl" style={{ color: T.amber }}>{money(totalOwed)}</div>
+        <div className="text-[11px] font-semibold" style={{ color: T.primarySoft }}>{allRows.length} عميل عليهم باقي</div>
+      </Card>
+
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔎 بحث باسم العميل أو رقمه..." />
+
+      {rows.length === 0 && <EmptyState text={allRows.length === 0 ? "لا توجد بواقي — كل العملاء مسددين ✔️" : "لا يوجد عميل بهذا الاسم"} />}
+
+      {rows.map(({ c, owed, open }) => (
+        <Card key={c.id}>
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="font-bold text-sm" style={{ color: T.ink }}>{c.name}</div>
+              <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>
+                {c.phone ? <a href={`tel:${c.phone}`} style={{ color: T.primary }}>📞 {c.phone}</a> : "-"} · {c.area}
+              </div>
+              {!rep && <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>المندوب: {repMap?.[c.repId]?.name || "-"}</div>}
+            </div>
+            <div className="text-left">
+              <div className="font-black text-base" style={{ color: T.danger }}>{money(owed)}</div>
+              <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{open.length} فاتورة</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <Btn size="sm" variant="ghost" onClick={() => setExpanded(expanded === c.id ? null : c.id)}>{expanded === c.id ? "إخفاء التفاصيل" : "التفاصيل"}</Btn>
+            <Btn size="sm" onClick={() => setPaying({ c, owed })}>💵 تسجيل دفعة</Btn>
+          </div>
+          {expanded === c.id && (
+            <div className="mt-3 pt-2" style={{ borderTop: `1px solid ${T.border}` }}>
+              {open.map(({ inv, left }) => (
+                <div key={inv.id} className="flex justify-between text-xs font-semibold py-1" style={{ color: T.ink }}>
+                  <span>#{inv.number} · {new Date(inv.date).toLocaleDateString("ar-EG")}</span>
+                  <span style={{ color: T.danger }}>باقي {money(left)} من {money(inv.total)}</span>
+                </div>
+              ))}
+              {(payments || []).filter((x) => x.customerId === c.id).slice(0, 5).map((x) => (
+                <div key={x.id} className="flex justify-between text-[11px] font-semibold py-0.5" style={{ color: T.good }}>
+                  <span>دفعة {new Date(x.date).toLocaleDateString("ar-EG")} · {x.receivedBy}</span>
+                  <span>{money(x.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ))}
+
+      {paying && (
+        <PayModal customer={paying.c} owed={paying.owed} onSave={savePayment(paying.c, paying.owed)} onClose={() => setPaying(null)} />
+      )}
+    </div>
+  );
+}
+
+/* End of day: move everything the rep still holds back to the main warehouse, rep balance becomes 0 */
+function returnRepStockToWarehouse({ repId, userName, repStock, setRepStock, setProducts, addLog }) {
+  const stock = repStock[repId] || {};
+  const items = Object.entries(stock).filter(([, q]) => q > 0);
+  if (items.length === 0) return;
+  setProducts((ps) => ps.map((p) => {
+    const q = stock[p.id] || 0;
+    return q > 0 ? { ...p, stock: p.stock + q } : p;
+  }));
+  setRepStock((rs) => ({ ...rs, [repId]: {} }));
+  items.forEach(([pid, q]) => addLog({ type: "تسليم متبقي للمخزن", productId: pid, qty: q, repId, user: userName }));
+}
+
+function MyStock({ rep, repStock, setRepStock, setProducts, addLog, productMap }) {
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState(false);
+  const stock = repStock[rep.id] || {};
+  const entries = Object.entries(stock).filter(([, q]) => q > 0);
+
+  const confirmReturn = () => {
+    returnRepStockToWarehouse({ repId: rep.id, userName: rep.name, repStock, setRepStock, setProducts, addLog });
+    setConfirming(false);
+    setDone(true);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {done && entries.length === 0 && (
+        <Card style={{ backgroundColor: T.primarySoft }}>
+          <div className="text-sm font-black" style={{ color: T.primaryDark }}>✔️ تم تسليم المتبقي للمخزن ورصيدك الآن صفر</div>
+        </Card>
+      )}
+      {entries.length === 0 && !done && <EmptyState text="لا يوجد مخزون معك حالياً" />}
+      {entries.map(([pid, q]) => (
+        <Card key={pid} className="flex justify-between items-center">
+          <div className="font-bold text-sm" style={{ color: T.ink }}>{productMap[pid]?.name}</div>
+          <div className="font-black text-sm" style={{ color: T.primary }}>{q} {productMap[pid]?.unit}</div>
+        </Card>
+      ))}
+      {entries.length > 0 && (
+        <Btn size="lg" variant="amber" onClick={() => setConfirming(true)}>🏁 إنهاء اليوم وتسليم المتبقي للمخزن</Btn>
+      )}
+      {confirming && (
+        <Modal title="تسليم المتبقي للمخزن" onClose={() => setConfirming(false)}>
+          <div className="text-xs font-semibold mb-3" style={{ color: T.inkSoft }}>سيتم تسليم الأصناف دي للمخزن ويصبح رصيدك صفر:</div>
+          {entries.map(([pid, q]) => (
+            <div key={pid} className="flex justify-between text-sm font-semibold py-1" style={{ color: T.ink }}>
+              <span>{productMap[pid]?.name}</span><span>{q} {productMap[pid]?.unit}</span>
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <Btn variant="ghost" onClick={() => setConfirming(false)}>إلغاء</Btn>
+            <Btn onClick={confirmReturn}>تأكيد التسليم</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function MyCustomers({ rep, customers, setCustomers }) {
+  const [showForm, setShowForm] = useState(false);
+  const mine = customers.filter((c) => c.repId === rep.id);
+  const save = (form) => {
+    setCustomers((cs) => [...cs, { ...form, id: uid("c"), repId: rep.id, balance: 0, totalPurchases: 0 }]);
+    setShowForm(false);
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <Btn onClick={() => setShowForm(true)}><span style={{fontSize: "1em"}}>➕</span> إضافة عميل جديد</Btn>
+      {mine.length === 0 && <EmptyState text="لا يوجد عملاء بعد" />}
+      {mine.map((c) => (
+        <Card key={c.id}>
+          <div className="font-bold text-sm" style={{ color: T.ink }}>{c.name}</div>
+          <div className="text-[11px] font-semibold" style={{ color: T.inkSoft }}>{c.phone} · {c.area}</div>
+          {c.location && (
+            <a href={`https://www.google.com/maps?q=${c.location.lat},${c.location.lng}`} target="_blank" rel="noreferrer"
+              className="text-[11px] font-bold inline-block mt-1" style={{ color: T.primary }}>
+              <span style={{ fontSize: "1em" }}>📍</span> عرض الموقع المسجّل
+            </a>
+          )}
+        </Card>
+      ))}
+      {showForm && (
+        <Modal title="عميل جديد" onClose={() => setShowForm(false)}>
+          <QuickCustomerForm onSave={save} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function QuickCustomerForm({ onSave }) {
+  const [f, setF] = useState({ name: "", phone: "", address: "", area: "", notes: "", location: null });
+  return (
+    <div>
+      <Field label="اسم العميل"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <Field label="رقم الهاتف"><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+      <Field label="المنطقة"><Input value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></Field>
+      <Field label="العنوان"><Input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
+      <LocationCapture location={f.location} onCapture={(loc) => setF({ ...f, location: loc })} />
+      <Btn size="lg" onClick={() => f.name && onSave(f)}><span style={{fontSize: "1em"}}>✔️</span> حفظ العميل</Btn>
+    </div>
+  );
+}
+
+function RepMore({ rep, customers, customerMap, productMap, repStock, setRepStock, invoices, addLog, expenses, setExpenses, returns, setReturns, setPrintInvoice }) {
+  const [section, setSection] = useState("history");
+  const myInvoices = invoices.filter((i) => i.repId === rep.id);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[["history", "سجل مبيعاتي"], ["return", "مرتجع"], ["expense", "مصروفات"]].map(([id, label]) => (
+          <button key={id} onClick={() => setSection(id)} className="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap"
+            style={{ backgroundColor: section === id ? T.primary : T.primarySoft, color: section === id ? "#fff" : T.primary }}>{label}</button>
+        ))}
+      </div>
+
+      {section === "history" && (
+        <div className="flex flex-col gap-2">
+          {myInvoices.length === 0 && <EmptyState text="لا توجد فواتير بعد" />}
+          {myInvoices.map((i) => (
+            <Card key={i.id} className="flex justify-between items-center py-2.5">
+              <div>
+                <div className="text-xs font-bold" style={{ color: T.ink }}>#{i.number} — {customerMap[i.customerId]?.name}</div>
+                <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{new Date(i.date).toLocaleString("ar-EG")}</div>
+                {Number(i.remaining) > 0 && <div className="text-[10px] font-black" style={{ color: T.danger }}>باقي {money(i.remaining)}</div>}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-black text-sm" style={{ color: T.primary }}>{money(i.total)}</span>
+                <button onClick={() => setPrintInvoice(i)} className="p-2 rounded-lg" style={{ backgroundColor: T.primarySoft }}><span style={{fontSize: "1em"}}>🖨️</span></button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {section === "return" && <ReturnForm rep={rep} customers={customers} productMap={productMap} repStock={repStock} setRepStock={setRepStock} addLog={addLog} setReturns={setReturns} />}
+      {section === "expense" && <ExpenseForm rep={rep} setExpenses={setExpenses} expenses={expenses} />}
+    </div>
+  );
+}
+
+function ReturnForm({ rep, customers, productMap, repStock, setRepStock, addLog, setReturns }) {
+  const products = Object.keys(repStock[rep.id] || {}).map((id) => productMap[id]).filter(Boolean);
+  const [customerId, setCustomerId] = useState(customers.filter((c) => c.repId === rep.id)[0]?.id || "");
+  const [productId, setProductId] = useState(products[0]?.id || "");
+  const [qty, setQty] = useState(1);
+  const mine = customers.filter((c) => c.repId === rep.id);
+  const allProducts = Object.keys(productMap);
+
+  const submit = () => {
+    if (!productId || !qty) return;
+    setRepStock((rs) => ({ ...rs, [rep.id]: { ...(rs[rep.id] || {}), [productId]: (rs[rep.id]?.[productId] || 0) + Number(qty) } }));
+    addLog({ type: "مرتجع", productId, qty: Number(qty), repId: rep.id, user: rep.name });
+    setReturns((r) => [{ id: uid("ret"), date: nowISO(), repId: rep.id, productId, qty: Number(qty), customerId, customerName: customers.find((c) => c.id === customerId)?.name }, ...r]);
+    setQty(1);
+  };
+
+  return (
+    <Card>
+      <div className="font-black text-sm mb-3" style={{ color: T.primaryDark }}>تسجيل مرتجع من عميل</div>
+      <Field label="العميل">
+        <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+          {mine.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="الصنف">
+        <Select value={productId} onChange={(e) => setProductId(e.target.value)}>
+          {allProducts.map((id) => <option key={id} value={id}>{productMap[id]?.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="الكمية المرتجعة"><Input type="number" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+      <Btn size="lg" onClick={submit}><span style={{fontSize: "1em"}}>↩️</span> تسجيل المرتجع</Btn>
+    </Card>
+  );
+}
+
+function ExpenseForm({ rep, setExpenses, expenses }) {
+  const [f, setF] = useState({ amount: "", category: "بنزين", description: "", vehicle: "" });
+  const categories = ["بنزين", "صيانة", "نقل", "مصاريف مندوب", "أخرى"];
+  const submit = () => {
+    if (!f.amount) return;
+    setExpenses((es) => [{ id: uid("exp"), date: nowISO(), repId: rep.id, ...f, amount: Number(f.amount) }, ...es]);
+    setF({ amount: "", category: "بنزين", description: "", vehicle: "" });
+  };
+  const mine = expenses.filter((e) => e.repId === rep.id).slice(0, 15);
+  return (
+    <div className="flex flex-col gap-3">
+      <Card>
+        <div className="font-black text-sm mb-3" style={{ color: T.primaryDark }}>تسجيل مصروف</div>
+        <Field label="النوع">
+          <Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </Select>
+        </Field>
+        <Field label="المبلغ"><Input type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+        <Field label="السيارة (اختياري)"><Input value={f.vehicle} onChange={(e) => setF({ ...f, vehicle: e.target.value })} /></Field>
+        <Field label="وصف"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <Btn size="lg" onClick={submit}><span style={{fontSize: "1em"}}>➕</span> إضافة مصروف</Btn>
+      </Card>
+      <div className="flex flex-col gap-2">
+        {mine.map((e) => (
+          <Card key={e.id} className="flex justify-between items-center py-2">
+            <div>
+              <div className="text-xs font-bold" style={{ color: T.ink }}>{e.category}</div>
+              <div className="text-[10px] font-semibold" style={{ color: T.inkSoft }}>{e.description}</div>
+            </div>
+            <div className="font-black text-sm" style={{ color: T.danger }}>{money(e.amount)}</div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   INVOICE PRINT VIEW (80mm thermal receipt style)
+--------------------------------------------------------------------- */
+function InvoicePrintView({ invoice, productMap, customerMap, repMap, onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col" style={{ backgroundColor: "rgba(20,20,15,0.6)" }}>
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #receipt, #receipt * { visibility: visible; }
+          #receipt { position: fixed; inset: 0; width: 80mm; }
+        }
+      `}</style>
+      <div className="flex-1 overflow-y-auto flex items-start justify-center p-4">
+        <div id="receipt" className="w-full max-w-[320px] p-4 font-mono text-[13px]" style={{ backgroundColor: "#fff", color: "#111" }} dir="rtl">
+          <div className="text-center mb-2">
+            <div className="font-black text-base">Eco Foods</div>
+            <div className="text-[11px]">فاتورة مبيعات</div>
+          </div>
+          <div className="border-t border-dashed border-black my-2" />
+          <div className="text-[11px] leading-5">
+            <div>رقم الفاتورة: {invoice.number}</div>
+            <div>التاريخ: {new Date(invoice.date).toLocaleString("ar-EG")}</div>
+            <div>العميل: {customerMap?.[invoice.customerId]?.name || "-"}</div>
+            <div>المندوب: {repMap?.[invoice.repId]?.name || "-"}</div>
+          </div>
+          <div className="border-t border-dashed border-black my-2" />
+          {invoice.items.map((it, idx) => (
+            <div key={idx} className="text-[11px] flex justify-between py-0.5">
+              <span>{it.qty} ×</span>
+              <span className="flex-1 px-1">{productMap?.[it.productId]?.name || "صنف"}</span>
+              <span>{fmt(it.qty * it.price)}</span>
+            </div>
+          ))}
+          <div className="border-t border-dashed border-black my-2" />
+          <div className="flex justify-between text-[11px]"><span>الإجمالي الفرعي</span><span>{fmt(invoice.subtotal)}</span></div>
+          <div className="flex justify-between text-[11px]"><span>الخصم</span><span>{fmt(invoice.discount)}</span></div>
+          <div className="flex justify-between font-black text-sm mt-1"><span>الإجمالي</span><span>{fmt(invoice.total)} ج.م</span></div>
+          {Number(invoice.remaining) > 0 && (
+            <>
+              <div className="flex justify-between text-[11px]"><span>المدفوع</span><span>{fmt(invoice.paid)}</span></div>
+              <div className="flex justify-between font-black text-sm"><span>الباقي</span><span>{fmt(invoice.remaining)} ج.م</span></div>
+            </>
+          )}
+          <div className="border-t border-dashed border-black my-2" />
+          <div className="text-center text-[10px] mt-2">شكراً لتعاملكم مع Eco Foods</div>
+        </div>
+      </div>
+      <div className="p-4 flex gap-2" style={{ backgroundColor: T.surface }}>
+        <Btn size="lg" onClick={() => window.print()}><span style={{fontSize: "1em"}}>🖨️</span> طباعة</Btn>
+        <Btn size="lg" variant="ghost" onClick={onClose}><span style={{fontSize: "1em"}}>✕</span> إغلاق</Btn>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<EcoFoodsApp />);
+</script>
+</body>
+</html>
